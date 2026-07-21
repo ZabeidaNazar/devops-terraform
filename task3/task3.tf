@@ -10,8 +10,16 @@ terraform {
 provider "aws" {}
 
 resource "aws_security_group" "main" {
-    name        = "Week 5 Task 3"
+    name        = "Week5-Task3"
     description = "Allow SSH and HTTP inbound traffic and all outbound traffic"
+
+    ingress {
+        description = "SSH from anywhere"
+        cidr_blocks = ["0.0.0.0/0"]
+        from_port   = 22
+        to_port     = 22
+        protocol    = "tcp"
+    }
 
     ingress {
         description = "HTTP from anywhere"
@@ -38,9 +46,9 @@ resource "aws_security_group" "main" {
 }
 
 resource "aws_instance" "vm" {
-    ami = "ami-01ef747f983799d6f"
+    ami = "ami-01ef747f983799d6f" # Debian 13
     instance_type = "t3.micro"
-    vpc_security_group_ids = [aws_security_group.main]
+    vpc_security_group_ids = [aws_security_group.main.id]
     associate_public_ip_address = true
 
     tags = {
@@ -48,6 +56,8 @@ resource "aws_instance" "vm" {
     }
 
     user_data = file("./configure.sh")
+
+    key_name = aws_key_pair.ssh_access.key_name
 }
 
 output "public_ip" {
@@ -63,7 +73,7 @@ output "https_url" {
     value = "https://${aws_instance.vm.public_ip}"
 }
 
-resource "aws_key_pair" "ssh access" {
+resource "aws_key_pair" "ssh_access" {
   key_name   = "vm-access"
   public_key = file("aws-ssh-key.pub")
 }
